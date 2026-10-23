@@ -1,0 +1,65 @@
+services:
+  flask:
+    restart: always
+    build:
+      context: ./
+      dockerfile: docker/images/flask/Dockerfile
+    container_name: kickstart-flask
+    volumes:
+      - './webserver:/app'
+    env_file:
+      - '.env'
+    environment:
+      - TZ=${TZ}
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    external_links:
+      - mariadb:mariadb
+
+  nginx:
+    image: nginx:latest
+    container_name: kickstart-nginx
+    ports:
+      - "${WEBSERVER_PORT}:80"
+    links:
+      - 'flask'
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - './docker/config/nginx:/etc/nginx/conf.d'
+    external_links:
+      - mariadb:mariadb
+      - phpmyadmin:phpmyadmin
+    depends_on:
+      - flask
+
+  mariadb:
+    image: mariadb:latest
+    container_name: kickstart-mariadb
+    ports:
+      - "${MYSQL_PORT}:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - TZ=${TZ}
+    volumes:
+      - './docker/config/mariadb:/var/lib/mysql'
+    healthcheck:
+      test: [ "CMD-SHELL", "mariadb-admin ping -S /run/mysqld/mysqld.sock --silent || mariadb-admin ping -h 127.0.0.1 --silent" ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: kickstart-phpmyadmin
+    environment:
+      - "PMA_HOST=mariadb"
+      - "PMA_PORT=${MYSQL_PORT}"
+      - "PMA_ABSOLUTE_URI=http://localhost/phpmyadmin"
+      - TZ=${TZ}
+    external_links:
+      - mariadb:mariadb
+    volumes:
+      - './docker/config/phpmyadmin/sessions:/sessions'

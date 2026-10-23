@@ -1,0 +1,6 @@
+.DS_Store
+docker/config/mariadb
+docker/config/phpmyadmin
+*.pyc
+.claude/
+
