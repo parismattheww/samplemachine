@@ -18,6 +18,15 @@ db = db_connect(
 def index():
     return render_template('index.html')
 
+
+
+@app.route('/knop', methods=['GET', 'POST'])
+def button_pressed():
+    return 'Knop ingedrukt'
+
+
 # Run the Flask app
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True, use_reloader=True)
+
+
