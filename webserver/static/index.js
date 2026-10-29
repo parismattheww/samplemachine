@@ -30,6 +30,19 @@ function mousePressed() {
   if (isMouseOverButton()) {
     pressCount = pressCount + 1;
   }
+  if (mouseX > 90 && mouseX < 270 && mouseY > 40 && mouseY < 92) {
+    statusMessage = 'Bezig…';
+
+    fetch('/knop')
+      .then((response) => {
+        console.log('Statuscode:', response.status);
+        return response.text();
+      })
+      .then((body) => {
+        console.log('Antwoord:', body);
+        statusMessage = 'Opgeslagen!';
+      });
+  }
 }
 
 function isMouseOverButton() {
@@ -37,4 +50,4 @@ function isMouseOverButton() {
          mouseY > buttonY && mouseY < buttonY + buttonHeight;
 }
 
-fetch('/knop', { method: 'POST' });
+
