@@ -36,3 +36,5 @@ function isMouseOverButton() {
   return mouseX > buttonX && mouseX < buttonX + buttonWidth &&
          mouseY > buttonY && mouseY < buttonY + buttonHeight;
 }
+
+fetch('/knop', { method: 'POST' });
