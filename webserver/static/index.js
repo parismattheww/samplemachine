@@ -45,6 +45,24 @@ function mousePressed() {
   }
 }
 
+async function sendButtonPress() {
+  try {
+    let response = await fetch('/knop', { method: 'POST' });
+
+    if (!response.ok) {
+      statusMessage = 'De server gaf fout ' + response.status;
+      return;
+    }
+
+    let data = await response.json();
+    statusMessage = 'Opgeslagen als rij ' + data.event_id;
+  } catch (error) {
+    // Hier kom je als de server helemaal niet antwoordt.
+    statusMessage = 'Geen verbinding met de server';
+    console.error(error);
+  }
+}
+
 function isMouseOverButton() {
   return mouseX > buttonX && mouseX < buttonX + buttonWidth &&
          mouseY > buttonY && mouseY < buttonY + buttonHeight;
