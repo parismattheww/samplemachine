@@ -1,18 +1,37 @@
 import os
 
 import MySQLdb
-from flask import Flask, render_template
+from flask import Flask, jsonify, render_template
 from database import db_connect
 
 app = Flask(__name__)
 
-# Gebruik de database-instellingen uit de omgeving.
-db = db_connect(
-    host=os.getenv('MYSQL_HOST', 'mariadb'),
-    user=os.getenv('MYSQL_USER', 'root'),
-    password=os.getenv('MYSQL_PASSWORD', ''),
-    database=os.getenv('MYSQL_DATABASE', ''),
-)
+
+def connect():
+    # Gebruik de database-instellingen uit de omgeving.
+    return db_connect(
+        host=os.getenv('MYSQL_HOST', 'mariadb'),
+        user=os.getenv('MYSQL_USER', 'root'),
+        password=os.getenv('MYSQL_PASSWORD', ''),
+        database=os.getenv('MYSQL_DATABASE', ''),
+    )
+
+
+db = connect()
+
+
+def get_db():
+    """Geeft een werkende verbinding terug en herstelt hem als hij weg is
+    (bijvoorbeeld bij 'Server has gone away')."""
+    global db
+    if db is None:
+        db = connect()
+        return db
+    try:
+        db.ping()
+    except MySQLdb.Error:
+        db = connect()
+    return db
 
 
 @app.route('/', methods=['GET'])
@@ -24,57 +43,66 @@ def index():
 # Let op: ook openen of verversen van /knop slaat hierdoor een klik op.
 @app.route('/knop', methods=['GET', 'POST'])
 def button_pressed():
-    if db is None:
-        return 'Geen verbinding met de database', 500
+    conn = get_db()
+    if conn is None:
+        return jsonify(status='error', message='Geen verbinding met de database'), 500
 
     cursor = None
     try:
-        cursor = db.cursor()
+        cursor = conn.cursor()
         cursor.execute(
             "INSERT INTO `Event` (`description`) VALUES (%s)",
             ('button clicked',),
         )
-        db.commit()
+        conn.commit()
+        new_id = cursor.lastrowid
         print('Knopdruk opgeslagen')
-        return 'Opgeslagen'
+        return jsonify(status='ok', event_id=new_id)
     except MySQLdb.Error:
         app.logger.exception('Databasefout bij het opslaan van een knopdruk')
         try:
-            db.rollback()
+            conn.rollback()
         except MySQLdb.Error:
             app.logger.exception('Terugdraaien van de transactie is mislukt')
-        return 'Knopdruk kon niet worden opgeslagen', 500
+        return jsonify(status='error', message='Knopdruk kon niet worden opgeslagen'), 500
     finally:
         if cursor is not None:
-            cursor.close()
+            try:
+                cursor.close()
+            except MySQLdb.Error:
+                pass
 
 
 @app.route('/knop-teller', methods=['GET'])
 def button_count():
-    if db is None:
+    conn = get_db()
+    if conn is None:
         return 'Geen verbinding met de database', 500
 
     cursor = None
     try:
-        cursor = db.cursor()
+        cursor = conn.cursor()
         cursor.execute(
             "SELECT COUNT(*) FROM `Event` WHERE `description` = %s",
             ('button clicked',),
         )
         result = cursor.fetchone()
         # Sluit de leestransactie af zodat volgende verzoeken actuele data lezen.
-        db.commit()
+        conn.commit()
         return f'Er is {result[0]} keer gedrukt'
     except MySQLdb.Error:
         app.logger.exception('Databasefout bij het ophalen van de teller')
         try:
-            db.rollback()
+            conn.rollback()
         except MySQLdb.Error:
             app.logger.exception('Terugdraaien van de transactie is mislukt')
         return 'Teller kon niet worden opgehaald', 500
     finally:
         if cursor is not None:
-            cursor.close()
+            try:
+                cursor.close()
+            except MySQLdb.Error:
+                pass
 
 
 if __name__ == '__main__':

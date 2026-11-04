@@ -1,10 +1,10 @@
 /*
- * Drukknop uitlezen op de ESP32-S3, met ontdenderen.
+ * Drukknop die over de USB-kabel meldt dat er gedrukt is.
  * Bord: ESP32-S3-DevKitC-1 (ESP32S3 Dev Module)
  * Seriële snelheid: 115200
  *
  * Schakeling:
- *   GPIO4  -- knop -- GND        (interne pull-up, dus ingedrukt = LOW)
+ *   GPIO5 -- knop -- GND        (interne pull-up, dus ingedrukt = LOW)
  *   LED: de ingebouwde LED van het bordje (LED_BUILTIN)
  */
 
@@ -12,10 +12,9 @@ const int buttonPin = 5;
 
 const unsigned long debounceDelay = 50;
 
-int lastReading = HIGH;             // wat we vorige ronde lazen
-int stableState = HIGH;             // de waarde die we vertrouwen
-unsigned long lastChangeTime = 0;   // wanneer het signaal voor het laatst wiebelde
-int pressCount = 0;
+int lastReading = HIGH;
+int stableState = HIGH;
+unsigned long lastChangeTime = 0;
 
 void setup() {
   Serial.begin(115200);
@@ -28,12 +27,10 @@ void setup() {
 void loop() {
   int reading = digitalRead(buttonPin);
 
-  // Elke verandering laat de klok opnieuw lopen.
   if (reading != lastReading) {
     lastChangeTime = millis();
   }
 
-  // Pas als het signaal lang genoeg rustig is, geloven we het.
   if (millis() - lastChangeTime > debounceDelay && reading != stableState) {
     stableState = reading;
 
@@ -48,11 +45,8 @@ void loop() {
   lastReading = reading;
 }
 
-// Wordt precies één keer per knopdruk aangeroepen. Straks stuur je hier
-// één regel naar de browser.
+// Wordt precies één keer per knopdruk aangeroepen.
 void handleButtonPress() {
-  pressCount = pressCount + 1;
-
-  Serial.print("Knopdruk ");
-  Serial.println(pressCount);
+  // Eén woord per knopdruk. De webapplicatie luistert hierop.
+  Serial.println("button");
 }
