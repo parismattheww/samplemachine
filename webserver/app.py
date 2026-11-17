@@ -19,3 +19,24 @@ def connect(database):
 def index():
     return render_template('index.html')
 
+
+@app.route('/sound/<name>')
+def one_sound(name):
+    db = connect('Sounds')   # de database 
+    cursor = db.cursor() # maakt cursor
+    cursor.execute(
+        "SELECT `data`, `mime_type` FROM `Drumsounds` WHERE `name` = %s",
+        (name,),
+    )
+    row = cursor.fetchone()
+    cursor.close()
+    db.close()
+
+    if row is None:
+        return Response("Sound not found", status=404)
+
+    return Response(row[0], mimetype=row[1])
+
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000, debug=True)
