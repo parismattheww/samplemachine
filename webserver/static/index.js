@@ -1,4 +1,4 @@
-// status dot green or red
+// status dot 
 const dot = document.getElementById('dot');
 const statustext = document.getElementById('status-text');
 
