@@ -1,52 +1,19 @@
-/*
- * Drukknop die over de USB-kabel meldt dat er gedrukt is.
- * Bord: ESP32-S3-DevKitC-1 (ESP32S3 Dev Module)
- * Seriële snelheid: 115200
- *
- * Schakeling:
- *   GPIO5 -- knop -- GND        (interne pull-up, dus ingedrukt = LOW)
- *   LED: de ingebouwde LED van het bordje (LED_BUILTIN)
- */
-
-const int buttonPin = 5;
-
-const unsigned long debounceDelay = 50;
-
-int lastReading = HIGH;
-int stableState = HIGH;
-unsigned long lastChangeTime = 0;
+const int pinnen[4] = {5, 6, 7, 15};
+const char* namen[4] = {"kick", "hihat", "clap", "snare"};
+bool was[4];
 
 void setup() {
   Serial.begin(115200);
-  pinMode(buttonPin, INPUT_PULLUP);
-  pinMode(LED_BUILTIN, OUTPUT);
-
-  Serial.println("Klaar. Druk op de knop.");
+  for (int i = 0; i < 4; i++) pinMode(pinnen[i], INPUT_PULLUP);
 }
 
 void loop() {
-  int reading = digitalRead(buttonPin);
-
-  if (reading != lastReading) {
-    lastChangeTime = millis();
-  }
-
-  if (millis() - lastChangeTime > debounceDelay && reading != stableState) {
-    stableState = reading;
-
-    if (stableState == LOW) {
-      handleButtonPress();
-      digitalWrite(LED_BUILTIN, HIGH);
-    } else {
-      digitalWrite(LED_BUILTIN, LOW);
+  for (int i = 0; i < 4; i++) {
+    bool nu = (digitalRead(pinnen[i]) == LOW);   // LOW = ingedrukt
+    if (nu != was[i]) {
+      if (nu) Serial.println(namen[i]);
+      was[i] = nu;
+      delay(30);                                  // debounce
     }
   }
-
-  lastReading = reading;
-}
-
-// Wordt precies één keer per knopdruk aangeroepen.
-void handleButtonPress() {
-  // Eén woord per knopdruk. De webapplicatie luistert hierop.
-  Serial.println("button");
 }

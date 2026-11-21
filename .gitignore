@@ -3,4 +3,5 @@ docker/config/mariadb
 docker/config/phpmyadmin
 *.pyc
 .claude/
+.env
 
