@@ -1,20 +1,68 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sample machine</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <p id="title">Lil Beat Maker 3000 </p>
-  <button id="connect">Connect Device</button>
+  <h1>Sample machine</h1>
 
-  <div id="status">
-
-    <span id="dot"> </span>
-
-    <span id="status-text">Device not connected </span>
-
+  <div id="top-bar">
+    <button id="connect">Connect Device</button>
+    <div id="status">
+      <span id="dot"></span>
+      <span id="status-text">Device not connected</span>
+    </div>
   </div>
 
-  <script src="/static/index.js"></script>   
+  <div class="tool">
+    <label for="file">1. Choose an mp3 file</label>
+    <input type="file" id="file" accept="audio/*">
+    <span id="file-name"></span>
+  </div>
+
+  <!-- Waveform zoom -->
+  <div id="zoom-controls">
+    <span>Zoom</span>
+    <button id="zoom-out">−</button>
+    <input type="range" id="zoom" min="1" max="8" value="1" step="0.5">
+    <button id="zoom-in">+</button>
+    <span id="zoom-value">1x</span>
+  </div>
+
+  <!-- Waveform with play/pause button on the left -->
+  <div id="wave-row">
+    <button id="play-pause">▶</button>
+    <div id="wave-container">
+      <canvas id="wave" height="200"></canvas>
+    </div>
+  </div>
+
+  <!-- BPM and key of the sample -->
+  <div class="tool">
+    <span>BPM: <strong id="bpm-value">–</strong></span>
+    <span>Key: <strong id="key-value">–</strong></span>
+  </div>
+
+  <!-- Tempo (BPM) slider -->
+  <div class="tool">
+    <label for="bpm-slider">Tempo (changes pitch too)</label>
+    <input type="range" id="bpm-slider" min="60" max="180" step="1" value="120" disabled>
+    <span id="bpm-slider-value">–</span> BPM
+  </div>
+
+  <!-- Pitch for the whole file -->
+  <div class="tool">
+    <label for="master-pitch">Pitch of the whole file</label>
+    <input type="range" id="master-pitch" min="-12" max="12" step="1" value="0">
+    <span id="master-pitch-value">0</span> semitones
+  </div>
+
+  <p class="hint">2. Select a pad, then click in the waveform to set where it starts</p>
+  <div id="pads"></div>
+
+  <script src="/static/index.js"></script>
 </body>
 </html>

@@ -1,39 +1,40 @@
-const int pinnen[4] = {5, 6, 7, 15};
-const char* namen[4] = {"kick", "hihat", "clap", "snare"};
+// 8 knoppen voor de sample machine.
+// Elke knop: één poot aan de pin, de andere poot aan GND (geen weerstand nodig).
+// De volgorde van de knoppen is gelijk aan Pad 1 t/m Pad 8 op de webpagina.
 
-int lastReading[4];                  // wat we de vorige keer lazen
-int stableState[4];                  // de bevestigde toestand van de knop
-unsigned long lastChangeTime[4];     // wanneer het signaal voor het laatst veranderde
-const unsigned long debounceDelay = 20;   // ms; probeer 20 tot 50
+const int AANTAL = 8;
+const int pinnen[AANTAL] = {5, 6, 7, 15, 4, 16, 17, 18};
+const char* namen[AANTAL] = {"kick", "hihat", "clap", "snare", "pad5", "pad6", "pad7", "pad8"};
+
+const unsigned long LOCKOUT = 25;   // ms waarin een knop na een verandering niet opnieuw telt
+
+int toestand[AANTAL];               // de toestand van de knop: HIGH = los, LOW = ingedrukt
+unsigned long laatsteVerandering[AANTAL];
 
 void setup() {
-  Serial.begin(115200);
-  for (int i = 0; i < 4; i++) {
+  Serial.begin(115200);             // moet gelijk zijn aan baudRate: 115200 in index.js
+  for (int i = 0; i < AANTAL; i++) {
     pinMode(pinnen[i], INPUT_PULLUP);
-    lastReading[i] = HIGH;
-    stableState[i] = HIGH;
-    lastChangeTime[i] = 0;
+    toestand[i] = HIGH;
+    laatsteVerandering[i] = 0;
   }
 }
 
 void loop() {
-  for (int i = 0; i < 4; i++) {
-    int reading = digitalRead(pinnen[i]);
+  unsigned long nu = millis();
 
-    // Het signaal veranderde (misschien alleen door dender): timer opnieuw starten
-    if (reading != lastReading[i]) {
-      lastChangeTime[i] = millis();
-    }
+  for (int i = 0; i < AANTAL; i++) {
+    int lezing = digitalRead(pinnen[i]);
 
-    // Is het signaal al 30 ms stabiel en anders dan de bevestigde toestand?
-    if (millis() - lastChangeTime[i] > debounceDelay && reading != stableState[i]) {
-      stableState[i] = reading;
+    // Veranderde de knop, en is de vorige verandering lang genoeg geleden?
+    // Dan telt het direct. De dender daarna wordt genegeerd, dus er is geen extra vertraging.
+    if (lezing != toestand[i] && nu - laatsteVerandering[i] >= LOCKOUT) {
+      toestand[i] = lezing;
+      laatsteVerandering[i] = nu;
 
-      if (stableState[i] == LOW) {        // LOW = ingedrukt
-        Serial.println(namen[i]);          // één bericht per druk
+      if (lezing == LOW) {          // LOW = ingedrukt
+        Serial.println(namen[i]);   // één bericht per druk
       }
     }
-
-    lastReading[i] = reading;
   }
 }

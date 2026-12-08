@@ -1,2 +1,5 @@
 Flask
 Flask-MySQLdb
+
+Flask
+mysql-connector-python
